@@ -1,0 +1,50 @@
+service: streamapp-auth-service
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  stage: ${opt:stage, 'dev'}
+  environment:
+    COGNITO_CLIENT_ID: ${env:COGNITO_CLIENT_ID}
+    COGNITO_USER_POOL_ID: ${env:COGNITO_USER_POOL_ID}
+  iamRoleStatements:
+    - Effect: Allow
+      Action:
+        - cognito-idp:AdminCreateUser
+        - cognito-idp:AdminSetUserPassword
+        - cognito-idp:InitiateAuth
+        - cognito-idp:SignUp
+      Resource: "*"
+
+plugins:
+  - serverless-offline
+
+functions:
+  auth:
+    handler: handler.handler
+    events:
+      - http:
+          path: auth/register
+          method: post
+          cors: true
+      - http:
+          path: auth/login
+          method: post
+          cors: true
+      - http:
+          path: auth/{proxy+}
+          method: options
+          cors: true
+
+resources:
+  Resources:
+    GatewayResponse:
+      Type: AWS::ApiGateway::GatewayResponse
+      Properties:
+        ResponseParameters:
+          gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
+          gatewayresponse.header.Access-Control-Allow-Headers: "'*'"
+        ResponseType: DEFAULT_4XX
+        RestApiId:
+          Ref: ApiGatewayRestApi
